@@ -9,7 +9,7 @@
 ADR-0009 sends every change to `main` through a PR whose checks must pass. Finishing a branch is then the same chain of steps each time: commit, push, open the PR, wait for the checks, merge, delete the branch locally and on the remote, update `main`. Done by hand, steps get skipped (stale local branches, a forgotten `git pull`), and a mistyped branch name in a delete command can hit `main`. GitHub blocks deleting the protected remote `main`, but not the local branch, and not a repo where `tools/bootstrap-github.sh` hasn't run yet.
 
 ## Decision
-1. **`/commit-push-merge-feature-branch [message]`** does the whole chain. It stages and commits everything (with the pre-commit hooks, never `--no-verify`), pushes, and on a feature branch opens or reuses a PR to `main`, waits for its checks, merges it with a merge commit and deletes the branch on the remote and locally. On `main` it only commits and pushes. It stops at the first failure and leaves the PR and the branch in place. Only the user can start it (`disable-model-invocation`).
+1. **`/bb-git-workflow:commit-push-pr-merge [message]`**, from the bb-git-workflow plugin, does the whole chain. (Until 2026-11-29 this was the project skill `/commit-push-merge-feature-branch`, which was moved to the plugin so every repo shares one copy.) It stages and commits everything (with the pre-commit hooks, never `--no-verify`), pushes, and on a feature branch opens or reuses a PR to `main`, waits for its checks, merges it with a merge commit and deletes the branch on the remote and locally. On `main` it only commits and pushes. It stops at the first failure and leaves the PR and the branch in place. Only the user can start it (`disable-model-invocation`).
 2. **`tools/git/protect-main-branch.sh`**, a `PreToolUse` hook on Bash, blocks any command Claude runs that would delete `main`: `git branch -d|-D main`, `git push --delete main` or `:main`, `git update-ref -d refs/heads/main`, and `gh api -X DELETE` on the branch or its protection.
 
 ## Alternatives considered
@@ -23,4 +23,4 @@ ADR-0009 sends every change to `main` through a PR whose checks must pass. Finis
 ## Consequences
 - **Positive:** finishing a branch is one command with the same steps every time; no stale branches; `main` can't be deleted by Claude.
 - **Negative / trade-offs:** the command waits for CI, so it can take minutes. The hook matches command text, so an unusual way to delete a branch (for example a script) can get past it; GitHub's protection remains the backstop for the remote. Deleting `main` by hand in a terminal is not blocked.
-- **Follow-up:** if the repo moves from a merge commit to squash merges, change step 6 of the skill.
+- **Follow-up:** if the repo moves from a merge commit to squash merges, change the merge step of the plugin skill.
