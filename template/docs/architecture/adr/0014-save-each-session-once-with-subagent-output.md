@@ -1,6 +1,6 @@
 # ADR-0014: Save each session once, on demand or at its end, including subagent output
 
-- **Status:** accepted
+- **Status:** accepted; points 1 and 4 superseded by [ADR-0018](0018-ask-before-saving-a-session.md)
 - **Scope:** system
 - **Date:** 2026-11-20
 - **Related:** supersedes [ADR-0007](0007-session-history-as-curated-transcripts.md)

@@ -19,7 +19,8 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0011](0011-two-level-documentation-and-architecture.md) | Document the system at the root and each app in its own folder | accepted | 2026-11-13 |
 | [0012](0012-layered-environment-configuration.md) | Layer environment configuration: a base `.env` plus one per app | accepted | 2026-11-13 |
 | [0013](0013-shared-data-through-owned-datasets-and-contracts.md) | Share data through owned datasets with versioned contracts | accepted; contract location superseded by [0015](0015-libraries-in-libs-folder.md), data out of git by [0016](0016-commit-or-ignore-each-data-folder.md) | 2026-11-13 |
-| [0014](0014-save-each-session-once-with-subagent-output.md) | Save each session once, on demand or at its end, including subagent output | accepted | 2026-11-20 |
+| [0014](0014-save-each-session-once-with-subagent-output.md) | Save each session once, on demand or at its end, including subagent output | accepted; on-demand command and hook superseded by [0018](0018-ask-before-saving-a-session.md) | 2026-11-20 |
 | [0015](0015-libraries-in-libs-folder.md) | Keep libraries and dataset contracts in `libs/` | accepted | 2026-11-20 |
 | [0016](0016-commit-or-ignore-each-data-folder.md) | Decide per dataset whether `data/<dataset>/` is committed or git-ignored | accepted | 2026-11-20 |
 | [0017](0017-finish-feature-branches-with-one-command.md) | Finish a feature branch with one command, and never delete `main` | accepted | 2026-11-20 |
+| [0018](0018-ask-before-saving-a-session.md) | Ask before saving a session at its end; save on demand with the bb-session-tools plugin | accepted | 2026-11-29 |

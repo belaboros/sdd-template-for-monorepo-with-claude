@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Saves a Claude Code session as docs/sessions/YYYYMMDD-HHMMSS[-name]-<id8>.md (ADR-0014; time = first request, UTC).
 # Kept: a short summary, the user's requests, Claude's text replies, and each subagent's prompt and text replies.
-# Left out: thinking, tool calls, tool output, injected context, slash commands without a reply
-# (/clear, /model, ...) and the /save-claude-chat-session call itself.
+# Left out: thinking, tool calls, tool output, injected context and slash commands without a reply
+# (/clear, /model, ...).
 # A session is saved at most once: if a file for its id already exists, nothing is written.
+# With --ask (ADR-0018), the user is asked in a dialog first; no answer or no way to ask means no save.
 #
 # Usage:
-#   as a SessionEnd hook: reads {"transcript_path": ...} from stdin
-#   from /save-claude-chat-session: save-session.sh --name "<name>" <session-id>
-#   manually:             save-session.sh [--name NAME] [transcript.jsonl | session-id]
+#   as a SessionEnd hook: save-session.sh --ask   (reads {"transcript_path": ...} from stdin)
+#   manually:             save-session.sh [--ask] [--name NAME] [transcript.jsonl | session-id]
 #                         (default: newest session of this project)
 set -uo pipefail
 
@@ -99,16 +99,15 @@ extract_turns() {   # $1 transcript
       | if .type == "user" then
           user_text as $t
           | select($t | length > 0)
-          | {role: "user", ts: .timestamp, text: $t, skip: ($t | test("^/save-claude-chat-session( |$)"))}
+          | {role: "user", ts: .timestamp, text: $t}
         elif .type == "assistant" then
           (.message.content | items) as $i
           | select($i | length > 0) | {role: "assistant", items: $i}
         else empty end ]
     | reduce .[] as $m ([];
-        if $m.role == "user" then . + [{ts: $m.ts, request: $m.text, skip: $m.skip, responses: []}]
+        if $m.role == "user" then . + [{ts: $m.ts, request: $m.text, responses: []}]
         elif length > 0 then .[-1].responses += $m.items
         else . end)
-    | map(select(.skip | not) | del(.skip))
     | map(select((.request | startswith("/")) and (.responses | length) == 0 | not))   # /clear, /model, ...
   ' "$1"
 }
@@ -143,6 +142,25 @@ summarise() {
       | RA_SESSION_SUMMARY_CHILD=1 CLAUDECODE='' timeout 120 claude -p --model haiku --no-session-persistence 2>/dev/null )
 }
 
+# Asks the user whether to save, in a desktop dialog (the hook has no terminal to ask in).
+# Succeeds only on an explicit "Save"; cancel, timeout or no dialog available all mean "don't save".
+ask_to_save() {   # $1 title, $2 date
+  local msg="Save this Claude Code session to docs/sessions?
+
+$2 · $1" wait=50
+  if [ "$(uname -s)" = Darwin ] && command -v osascript >/dev/null; then
+    osascript -e 'on run argv' \
+      -e 'display dialog (item 1 of argv) with title "Claude Code" buttons {"Don'"'"'t save", "Save"} default button "Save" giving up after (item 2 of argv as integer)' \
+      -e 'end run' "$msg" "$wait" 2>/dev/null | grep -q 'button returned:Save, gave up:false'
+  elif { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; } && command -v zenity >/dev/null; then
+    zenity --question --title="Claude Code" --text="$msg" --ok-label=Save --cancel-label="Don't save" \
+      --timeout="$wait" 2>/dev/null
+  else
+    echo "save-session: no dialog available to ask; not saved. Save it with: tools/sessions/save-session.sh <session-id>" >&2
+    return 1
+  fi
+}
+
 write_file() {   # $1 file, $2 title, $3 date, $4 session id, $5 summary, $6 conversation
   cat >"$1" <<EOF
 # Session $3 · $2
@@ -161,9 +179,10 @@ EOF
 }
 
 main() {
-  local name="" src=""
+  local name="" src="" ask=""
   while [ $# -gt 0 ]; do
     case "$1" in
+      --ask) ask=1; shift ;;
       --name) name="${2:-}"; shift 2 || shift ;;
       --name=*) name="${1#--name=}"; shift ;;
       *) src="$1"; shift ;;
@@ -191,6 +210,10 @@ main() {
   stamp=$(jq -r '.[0].ts | gsub("[-:]"; "") | .[0:8] + "-" + .[9:15]' <<<"$turns")
   title=$(jq -r 'select(.type == "ai-title") | .aiTitle' "$transcript" | tail -1)
   [ -n "$title" ] || title="Untitled session"
+  if [ -n "$ask" ] && ! ask_to_save "$title" "$date"; then
+    echo "save-session: session $id8 not saved (user chose not to, or no answer)."
+    exit 0
+  fi
   slug=$(slugify "$name")
   conv=$(render_conversation "$turns" "$agents")
   mkdir -p "$outdir"

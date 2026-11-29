@@ -41,8 +41,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/sessions/save-session.sh",
-            "timeout": 30
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/sessions/save-session.sh --ask",
+            "timeout": 60
           }
         ]
       }
