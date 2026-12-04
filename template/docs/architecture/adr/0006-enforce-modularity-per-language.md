@@ -1,6 +1,6 @@
 # ADR-0006: Enforce modularity rules per language, gated at the language's introduction
 
-- **Status:** accepted
+- **Status:** accepted; the CI step of point 3 is superseded by [ADR-0019](0019-one-ci-gate-for-every-language.md)
 - **Date:** 2026-11-09
 - **Origin:** foundation decision inherited from [sdd-template-for-claude](https://github.com/belaboros/sdd-template-for-claude); ADR-0005
 

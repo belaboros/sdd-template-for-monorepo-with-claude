@@ -4,6 +4,18 @@ Starting points, not mandates. The final choice for each language is recorded in
 
 The same structure applies to every language: a **complexity linter**, a **boundary checker** generated from `components.json`, a **metrics collector** that emits the snapshot schema, and **hooks** (Claude PostToolUse → pre-commit → CI).
 
+## Hooks in CI, for every language (ADR-0019)
+CI runs `.pre-commit-config.yaml` in the `Pre-commit hooks (all files)` job of `security.yml`; there is no separate job per language. Each language adds two things:
+- **Toolchain setup** in that job, before `Run hooks`: a SHA-pinned setup action plus a locked install that runs no install scripts.
+- **A guard hook** that runs first and fails with the install command when the tools are missing or older than the lockfile: `tools/quality/require-tools.sh --install "<cmd>" [--lock <lockfile> --stamp <file the install writes>] <tool>...`. Pass `--lock`/`--stamp` only when the install reliably rewrites the stamp file (npm does: `node_modules/.package-lock.json`); otherwise leave them out.
+
+| Language | CI setup in the pre-commit job | Guard hook arguments |
+|----------|--------------------------------|----------------------|
+| js-ts (npm) | `actions/setup-node` (`cache: npm`), then `npm ci --ignore-scripts` | `--install "npm ci" --lock package-lock.json --stamp node_modules/.package-lock.json node_modules/.bin/eslint node_modules/.bin/depcruise node_modules/.bin/tsc` (plus the test runner) |
+| Python (uv) | `astral-sh/setup-uv`, then `uv sync --frozen --no-install-project` | `--install "uv sync --frozen" .venv/bin/ruff .venv/bin/lint-imports .venv/bin/mypy .venv/bin/pytest` |
+| Go | `actions/setup-go` (`cache: true`), then `go mod download` | `--install "go install <tools>" golangci-lint govulncheck` (Go's module cache needs no lockfile check) |
+| Rust | toolchain from `rust-toolchain.toml`, `cargo fetch --locked` | `--install "cargo install --locked cargo-audit cargo-deny" cargo cargo-audit cargo-deny` |
+
 ## Security, for every language (ADR-0008)
 Each new language also adds:
 - **Dependency audit:** `pip-audit` (Python), `npm audit --audit-level=high` (JS/TS), `govulncheck` (Go), `cargo audit` / `cargo deny` (Rust), as a pre-commit hook and in CI.

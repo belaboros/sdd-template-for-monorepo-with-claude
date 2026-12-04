@@ -50,6 +50,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install pre-commit==4.7.0
+      # This job is the one quality gate for every language (ADR-0019): /add-language adds the
+      # language's toolchain setup here (a pinned setup action and a locked install without scripts),
+      # so that each of its pre-commit hooks can run. Never add a language hook to SKIP.
       - name: Run hooks
         env:
           SKIP: gitleaks-system   # covered by the full-history job above
