@@ -1,0 +1,31 @@
+{
+  "name": "<project-slug>",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "libs/*"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "boundaries": "depcruise apps libs --config .dependency-cruiser.cjs",
+    "deadcode": "knip",
+    "format": "prettier --check"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-security": "4.2.1",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "knip": "6.51.1",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

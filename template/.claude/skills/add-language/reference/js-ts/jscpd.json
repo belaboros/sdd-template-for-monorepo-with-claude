@@ -1,0 +1,9 @@
+{
+  "threshold": 0,
+  "minTokens": 50,
+  "minLines": 5,
+  "pattern": "{apps,libs,tools/quality/js-ts/sample}/**/*.ts",
+  "ignore": ["**/node_modules/**", "**/*.test.ts"],
+  "reporters": ["console"],
+  "exitCode": 1
+}

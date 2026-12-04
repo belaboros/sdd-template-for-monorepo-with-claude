@@ -1,6 +1,8 @@
 # Deterministic guardrails per language
 
-The default protection that `/add-language` sets up for each major language ([ADR-0021](../../../docs/architecture/adr/0021-default-guardrails-per-language.md)). Every check is a tool that gives the same answer for the same code, so the agent cannot argue its way past it. The one exception is the dependency audit, which asks a live advisory database: a new advisory can fail an unchanged commit, and it needs network. `/add-language` validates the result against the **Current layers** table before it finishes. A check it leaves out must be recorded, with the reason, in the language's ADR.
+The default protection that `/add-language` sets up for each major language ([ADR-0021](../../../docs/architecture/adr/0021-default-guardrails-per-language.md)). Every check is a tool that gives the same answer for the same code, so the agent cannot argue its way past it. The one exception is the dependency audit, which asks a live advisory database: a new advisory can fail an unchanged commit, and it needs network. `/add-language` validates the result against the **Current layers** table before it finishes.
+
+**Decided for JS/TS and Python; Rust and Go are a draft.** The JS/TS and Python columns were tried in generated projects and have tested files in [reference/](reference/). The Rust and Go columns have not been tried: treat them as a starting point, and expect to change tools (ADR-0021). A check it leaves out must be recorded, with the reason, in the language's ADR.
 
 The layers are ordered from fastest to slowest. CI repeats every check, because local hooks can be skipped.
 
@@ -56,7 +58,7 @@ In every language the CI layer cannot be skipped with `--no-verify`, and e2e tes
 - **Rust:** rustfmt, clippy (`pedantic`, `cognitive-complexity-threshold` in `clippy.toml`), cargo-nextest, cargo-llvm-cov, cargo-deny, cargo-audit, cargo-machete, cargo-modules, jscpd, a `rust-toolchain.toml`, the pre-commit framework, the `Pre-commit hooks (all files)` CI job and a Claude Code hook.
 - **Go:** gofmt / goimports (or gofumpt), go vet, golangci-lint v2 (`cyclop`, `gocognit`, `depguard`, `gosec`, `dupl`, `unused`), `deadcode`, go-test-coverage, govulncheck, the pre-commit framework, the `Pre-commit hooks (all files)` CI job and a Claude Code hook.
 
-jscpd is a Node.js tool. In Python and Rust projects, run it as a pre-commit hook with `language: node`, so pre-commit installs a pinned Node.js and jscpd itself and nobody has to install Node. A project has one jscpd hook: each new language extends its `files:` pattern instead of adding a second copy.
+jscpd is a Node.js tool. It runs as a pre-commit hook with `language: node` in every language, JS/TS included, so pre-commit installs a pinned Node.js and jscpd itself, and a Python or Rust project needs no Node. A project has one jscpd hook and one `.jscpd.json`: each new language extends their `files:` and `pattern` instead of adding a second copy.
 
 ## Common to every language
 
