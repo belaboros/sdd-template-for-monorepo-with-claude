@@ -71,7 +71,7 @@ These are already in every new project before `/add-language` runs, and stay in 
 - **Missing tools fail loudly.** Each language's first pre-commit hook is the guard (`tools/quality/require-tools.sh`), which fails with the install command. The agent-time hook exits 2 when a tool is missing, never 0 (ADR-0019).
 - **Every check fails on purpose once.** `/add-language` proves each check by adding a deliberate violation, confirming that the check catches it, then removing it.
 - **Tests run every suite.** A test hook must not chain suites with `&&`, which skips the later ones after the first failure.
-- **Tests pass before there is code.** The tests and coverage hooks pass when there are no tests yet (Vitest `passWithNoTests`, nextest `--no-tests=pass`, pytest's exit code 5 treated as a pass, `go test` as is) and apply the threshold once code exists (ADR-0021).
+- **A sample keeps every check fed.** Each language has a hello-world sample with a test in `tools/quality/<language>/sample/`, inside every tool's scope, so no check runs on an empty project (ADR-0021). No setting that lets an empty test suite pass is added.
 - **Rust at agent time:** `cargo check` is incremental but can take longer than 3 s on a large crate. If it does, keep only `rustfmt` at layer 0 and leave the compiler to pre-commit.
 
 ## From current to planned
