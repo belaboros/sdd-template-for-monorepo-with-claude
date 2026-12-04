@@ -1,0 +1,62 @@
+# Root pyproject.toml of the Python gate (ADR-0021). Tried in a generated project: every check
+# passes with only the sample, and each fails on a deliberate violation. Pin the latest stable
+# versions at setup time, and set requires-python / target-version to the version in the ADR.
+[project]
+name = "<project-slug>"
+version = "0.0.0"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false   # the root is the workspace, not a package
+
+[tool.uv.workspace]
+# Written by tools/quality/python/sync_workspace.py (hook python-workspace): do not edit.
+# A glob such as "apps/*" would stop uv on every folder without a pyproject.toml.
+members = []
+
+[dependency-groups]
+dev = [
+    "deptry>=0.25.1",
+    "import-linter>=2.17",   # 2.17 or later: acyclic_siblings contract
+    "mypy>=2.4.1",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "radon>=6.0.1",
+    "ruff>=0.17.6",
+    "vulture>=2.16",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S", "UP", "C90", "PLR"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15   # fails above 15; radon warns above 10
+
+[tool.ruff.lint.per-file-ignores]
+"**/test_*.py" = ["S101", "PLR2004"]   # assert and literal values are how tests check
+
+[tool.mypy]
+strict = true
+mypy_path = "tools/quality/python/sample"   # paths come from check-types.sh
+
+[tool.pytest.ini_options]
+testpaths = ["apps", "libs", "tools/quality/python/sample"]
+pythonpath = ["tools/quality/python/sample"]   # the sample is a module, not a package
+addopts = "--import-mode=importlib --cov-report=term-missing"   # --cov comes from check-tests.sh
+
+[tool.coverage.run]
+omit = ["**/test_*.py"]
+
+[tool.coverage.report]
+fail_under = 80
+exclude_also = ['if __name__ == "__main__":']   # the entry-point guard is never run by a test
+
+[tool.deptry]
+known_first_party = ["hello"]   # the sample
+per_rule_ignores = { DEP004 = ["pytest"] }   # tests may import dev dependencies
