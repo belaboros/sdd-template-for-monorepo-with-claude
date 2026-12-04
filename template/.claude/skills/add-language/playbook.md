@@ -13,7 +13,7 @@ CI runs `.pre-commit-config.yaml` in the `Pre-commit hooks (all files)` job of `
 
 | Language | CI setup in the pre-commit job | Guard hook arguments |
 |----------|--------------------------------|----------------------|
-| js-ts (npm) | `actions/setup-node` (`cache: npm`), then `npm ci --ignore-scripts` | `--install "npm ci" --lock package-lock.json --stamp node_modules/.package-lock.json node_modules/.bin/prettier node_modules/.bin/eslint node_modules/.bin/tsc node_modules/.bin/vitest node_modules/.bin/depcruise node_modules/.bin/knip node_modules/.bin/jscpd` |
+| js-ts (npm) | `actions/setup-node` (`cache: npm`), then `npm ci --ignore-scripts` | `--install "npm ci" --lock package-lock.json --stamp node_modules/.package-lock.json node_modules/.bin/prettier node_modules/.bin/eslint node_modules/.bin/tsc node_modules/.bin/vitest node_modules/.bin/depcruise node_modules/.bin/knip` (jscpd runs as the shared `language: node` hook) |
 | Python (uv) | `astral-sh/setup-uv`, then `uv sync --frozen --all-packages` (`--no-install-project` would leave the apps and libraries out, so their tests fail with `No module named …`) | `--install "uv sync --frozen --all-packages" .venv/bin/ruff .venv/bin/radon .venv/bin/mypy .venv/bin/pytest .venv/bin/lint-imports .venv/bin/deptry .venv/bin/vulture .venv/bin/pip-audit` (jscpd runs as a `language: node` hook, which pre-commit installs itself) |
 | Go | `actions/setup-go` (`cache: true`), then `go mod download` | `--install "go install <tools>" golangci-lint deadcode go-test-coverage govulncheck` (Go's module cache needs no lockfile check) |
 | Rust | toolchain from `rust-toolchain.toml`, `cargo fetch --locked` | `--install "cargo install --locked cargo-nextest cargo-llvm-cov cargo-deny cargo-audit cargo-machete" cargo cargo-nextest cargo-llvm-cov cargo-deny cargo-audit cargo-machete` (jscpd runs as a `language: node` hook) |
@@ -64,6 +64,8 @@ Start from [`reference/python/`](reference/python/). One uv workspace holds ever
 | Abstractness | count `abc.ABC` and `typing.Protocol` classes |
 
 ## JavaScript / TypeScript (`js-ts`)
+Start from [`reference/js-ts/`](reference/js-ts/). npm workspaces (`apps/*`, `libs/*`) hold every JS/TS app and library; npm skips folders without a `package.json`, so apps in other languages do no harm.
+
 | Need | Tool |
 |------|------|
 | Lint + CC | ESLint: `complexity: ["error", 15]` fails above 15; `sonarjs/cyclomatic-complexity: ["warn", { threshold: 10 }]` warns above 10 (one ESLint rule has only one level, so the warning needs a second rule); `max-depth`, `max-params`, `max-lines-per-function` |
@@ -71,15 +73,17 @@ Start from [`reference/python/`](reference/python/). One uv workspace holds ever
 | Types | `tsc --noEmit` over the whole project (`--incremental` in large repos) |
 | Format | Prettier (`prettier --check`), with the hook's `files:` limited to JS/TS (`'\.[cm]?[jt]sx?$'`) and a `.prettierignore` for `node_modules/`, `coverage/`, the lockfile and `*.md`, so it never reformats template files |
 | Dead code / unused deps | knip |
-| Duplication | jscpd |
-| Coverage | Vitest `coverage.thresholds` in `vitest.config.*` |
+| Duplication | jscpd, as the one `language: node` hook shared with the other languages |
+| Coverage | Vitest `coverage.thresholds` in `vitest.config.*`; `coverage.include` lists the source globs, so a file no test imports counts at 0 % |
 | Security | `npm audit --audit-level=high` |
-| Boundaries / cycles | `dependency-cruiser`: `no-circular`, plus `forbidden` / `allowed` rules generated from `components.json`; optionally `eslint-plugin-boundaries` for in-editor feedback |
+| Boundaries / cycles | `dependency-cruiser`: `no-circular`, plus `forbidden` rules generated from the `components.json` files at run time by `.dependency-cruiser.cjs`; a library with an empty `public` gets no internal rule yet. Optionally `eslint-plugin-boundaries` for in-editor feedback |
 | Ca / Ce graph | `depcruise --output-type json`; its `--metrics` option also reports Ca/Ce/I per folder |
 | Abstractness | count TS `interface`s and abstract classes |
 | Hooks | `pre-commit`, shared across languages (ADR-0019); not `husky` + `lint-staged`, which would split the gate |
 
 ## Go (`go`)
+Draft, not yet tried in a generated project (ADR-0021).
+
 | Need | Tool |
 |------|------|
 | Lint + CC | `golangci-lint` with `gocyclo` / `cyclop` (max 10/15) and `gocognit` |
@@ -93,6 +97,8 @@ Start from [`reference/python/`](reference/python/). One uv workspace holds ever
 | Abstractness | count interface types |
 
 ## Rust (`rust`)
+Draft, not yet tried in a generated project (ADR-0021).
+
 | Need | Tool |
 |------|------|
 | Lint + CC | `clippy` with `cognitive_complexity` enabled (`clippy.toml`: `cognitive-complexity-threshold`); `lizard` for McCabe CC |

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "*.config.{ts,mjs}",
+        "tools/quality/js-ts/sample/hello.ts"
+      ]
+    },
+    "{apps,libs}/*": {
+      "entry": [
+        "src/index.ts",
+        "src/main.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    }
+  },
+  "ignore": [
+    ".claude/**"
+  ]
+}

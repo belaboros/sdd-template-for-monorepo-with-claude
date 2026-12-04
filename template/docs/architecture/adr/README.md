@@ -30,7 +30,7 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0018](0018-ask-before-saving-a-session.md) | Ask before saving a session at its end; save on demand with the bb-session-tools plugin | accepted | 2026-11-29 |
 | [0019](0019-one-ci-gate-for-every-language.md) | One CI gate for every language: the pre-commit job, with each language's toolchain set up | accepted | 2026-12-04 |
 | [0020](0020-number-adrs-by-owner.md) | Number ADRs by owner: the template uses 0001–0999, the project 1000 and up | accepted | 2026-12-04 |
-| [0021](0021-default-guardrails-per-language.md) | Set up a fixed list of deterministic guardrails per language, and validate against it | proposed | 2026-12-04 |
+| [0021](0021-default-guardrails-per-language.md) | Set up a fixed list of deterministic guardrails per language, and validate against it | accepted | 2026-12-04 |
 | [0022](0022-e2e-tests-in-their-own-ci-job.md) | Run e2e tests in their own CI job, per affected app, with one required check | proposed | 2026-12-04 |
 | [0023](0023-enforce-complexity-and-coupling-metrics.md) | Enforce complexity and coupling metrics with deterministic gates, and never let them get worse | proposed | 2026-12-04 |
 | [0024](0024-split-checks-into-pre-commit-pre-push-and-ci.md) | Split the language checks into pre-commit, pre-push and CI layers, when commits get slow | proposed (deferred) | 2026-12-04 |

@@ -69,7 +69,7 @@ Notes:
 }
 ```
 
-`public` (optional) lists the entry points other components may import. Anything else counts as internal.
+`public` (optional) lists the entry points other components may import. Anything else counts as internal. While it is missing or empty (a new library, before `/scaffold`'s users list its entry points), the boundary checkers apply no internal rule to it.
 
 ## Snapshot schema
 

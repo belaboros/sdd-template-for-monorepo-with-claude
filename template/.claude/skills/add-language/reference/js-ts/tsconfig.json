@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "apps/*/src/**/*",
+    "libs/*/src/**/*",
+    "apps/*/tests/**/*",
+    "libs/*/tests/**/*",
+    "tools/quality/js-ts/sample/*.ts"
+  ]
+}

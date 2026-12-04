@@ -1,0 +1,5 @@
+{
+  "name": "@<project-slug>/<name>",
+  "private": true,
+  "type": "module"
+}
