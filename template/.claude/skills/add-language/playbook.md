@@ -12,7 +12,7 @@ CI runs `.pre-commit-config.yaml` in the `Pre-commit hooks (all files)` job of `
 | Language | CI setup in the pre-commit job | Guard hook arguments |
 |----------|--------------------------------|----------------------|
 | js-ts (npm) | `actions/setup-node` (`cache: npm`), then `npm ci --ignore-scripts` | `--install "npm ci" --lock package-lock.json --stamp node_modules/.package-lock.json node_modules/.bin/prettier node_modules/.bin/eslint node_modules/.bin/tsc node_modules/.bin/vitest node_modules/.bin/depcruise node_modules/.bin/knip node_modules/.bin/jscpd` |
-| Python (uv) | `astral-sh/setup-uv`, then `uv sync --frozen --no-install-project` | `--install "uv sync --frozen" .venv/bin/ruff .venv/bin/mypy .venv/bin/pytest .venv/bin/lint-imports .venv/bin/deptry .venv/bin/vulture .venv/bin/pip-audit` (jscpd runs as a `language: node` hook, which pre-commit installs itself) |
+| Python (uv) | `astral-sh/setup-uv`, then `uv sync --frozen --no-install-project` | `--install "uv sync --frozen" .venv/bin/ruff .venv/bin/radon .venv/bin/mypy .venv/bin/pytest .venv/bin/lint-imports .venv/bin/deptry .venv/bin/vulture .venv/bin/pip-audit` (jscpd runs as a `language: node` hook, which pre-commit installs itself) |
 | Go | `actions/setup-go` (`cache: true`), then `go mod download` | `--install "go install <tools>" golangci-lint deadcode go-test-coverage govulncheck` (Go's module cache needs no lockfile check) |
 | Rust | toolchain from `rust-toolchain.toml`, `cargo fetch --locked` | `--install "cargo install --locked cargo-nextest cargo-llvm-cov cargo-deny cargo-audit cargo-machete" cargo cargo-nextest cargo-llvm-cov cargo-deny cargo-audit cargo-machete` (jscpd runs as a `language: node` hook) |
 
@@ -29,15 +29,25 @@ CI runs `.pre-commit-config.yaml` in the `Pre-commit hooks (all files)` job of `
 ## Security, for every language (ADR-0008)
 Each new language also adds:
 - **Dependency audit:** `pip-audit` (Python), `npm audit --audit-level=high` (JS/TS), `govulncheck` (Go), `cargo audit` / `cargo deny` (Rust), as a pre-commit hook and in CI.
-- **Static security analysis:** `bandit` or ruff's `S` rules (Python), `eslint-plugin-security` (JS/TS), `gosec` via golangci-lint (Go), clippy (Rust). Optionally a GitHub CodeQL workflow for the language.
+- **Static security analysis:** `bandit` or ruff's `S` rules (Python), `eslint-plugin-security` (JS/TS), `gosec` via golangci-lint (Go), clippy (Rust). Its findings must be **errors**: a preset that only warns (eslint-plugin-security's `recommended` sets every rule to `warn`) is raised to `error`, or the check never fails. Optionally a GitHub CodeQL workflow for the language.
 - **Dependabot:** a `package-ecosystem` entry in `.github/dependabot.yml` with the same 7-day cooldown.
 - A lockfile, committed.
+
+## Ignored files, for every language
+Each language adds its install folders and tool output to `.gitignore`, in the *Tool output* section under a `# <language>` comment. Never append them at the end: the data section must stay last, because `tools/monorepo/new.sh` adds its lines there.
+
+| Language | Lines |
+|----------|-------|
+| js-ts | `node_modules/`, `coverage/` |
+| Python | `.venv/`, `__pycache__/`, `.coverage`, `htmlcov/`, `.mypy_cache/`, `.ruff_cache/`, `.pytest_cache/` |
+| Go | `coverage.out` (or the coverage profile name the hook writes) |
+| Rust | `target/` |
 
 ## Python (`python`)
 | Need | Tool |
 |------|------|
-| Lint + CC | `ruff`: rule `C901` with `max-complexity = 10`; also `PLR0912` (branches), `PLR0913` (arguments), `PLR0915` (statements) |
-| CC report | `radon cc -j` or `lizard` (functions with CC 11–15 are warnings in the report) |
+| Lint + CC | `ruff`: rule `C901` with `max-complexity = 15` fails above 15; also `PLR0912` (branches), `PLR0913` (arguments), `PLR0915` (statements) |
+| CC warning | ruff has one level per rule, so the warning above 10 is a second tool: a pre-commit hook `radon cc --min C --show-complexity` with `verbose: true`, which lists every function with CC 11 or more and always exits 0 (radon's rank C starts at 11). `radon cc -j` or `lizard` also feed the metrics report |
 | Boundaries / cycles | `import-linter`: `layers`, `independence` and `forbidden` contracts generated from `components.json`; runs as `lint-imports` |
 | Ca / Ce graph | `grimp` (the import-graph library behind import-linter): build the graph, then map modules to components |
 | Types | `mypy` or `pyright` (strict), which keeps interfaces honest |
@@ -51,10 +61,10 @@ Each new language also adds:
 ## JavaScript / TypeScript (`js-ts`)
 | Need | Tool |
 |------|------|
-| Lint + CC | ESLint: `complexity: ["error", 15]` plus warn at 10, `max-depth`, `max-params`, `max-lines-per-function` |
-| Typed rules | typescript-eslint `strictTypeChecked`, eslint-plugin-sonarjs (`cognitive-complexity`), eslint-plugin-security |
+| Lint + CC | ESLint: `complexity: ["error", 15]` fails above 15; `sonarjs/cyclomatic-complexity: ["warn", { threshold: 10 }]` warns above 10 (one ESLint rule has only one level, so the warning needs a second rule); `max-depth`, `max-params`, `max-lines-per-function` |
+| Typed rules | typescript-eslint `strictTypeChecked`, eslint-plugin-sonarjs (`cognitive-complexity`), eslint-plugin-security with every rule of its preset raised to `error` for `apps/` and `libs/` (config files may read computed paths): `rules: Object.fromEntries(Object.keys(security.configs.recommended.rules).map((r) => [r, "error"]))`. `detect-object-injection` gives false positives on plain `obj[key]`; if it is turned off, the language's ADR says why |
 | Types | `tsc --noEmit` over the whole project (`--incremental` in large repos) |
-| Format | Prettier (`prettier --check`) |
+| Format | Prettier (`prettier --check`), with the hook's `files:` limited to JS/TS (`'\.[cm]?[jt]sx?$'`) and a `.prettierignore` for `node_modules/`, `coverage/`, the lockfile and `*.md`, so it never reformats template files |
 | Dead code / unused deps | knip |
 | Duplication | jscpd |
 | Coverage | Vitest `coverage.thresholds` in `vitest.config.*` |
