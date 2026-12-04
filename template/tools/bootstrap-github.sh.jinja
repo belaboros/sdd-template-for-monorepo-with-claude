@@ -24,6 +24,7 @@ gh api -X PATCH "$api" --silent --input - <<'JSON' && echo "requested"
 JSON
 
 step "Branch protection on main"
+# "Pre-commit hooks (all files)" runs every language's gate too (ADR-0019), so no language adds a context here.
 gh api -X PUT "$api/branches/main/protection" --silent --input - <<'JSON' && echo ok
 {
   "required_status_checks": {"strict": true, "contexts": ["Secret scan (full history)", "Pre-commit hooks (all files)"]},

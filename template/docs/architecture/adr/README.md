@@ -4,6 +4,10 @@ These are the **root** (system-level) ADRs; decisions that concern a single app 
 
 New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/adr.md).
 
+**Numbering (ADR-0020):** `0001`–`0999` come from the project template and are updated only by `copier update`. The project's own ADRs, root and app, are numbered from `1000` up.
+
+## Template ADRs (0001–0999)
+
 | ADR | Decision | Status | Date |
 |-----|----------|--------|------|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions as ADRs | accepted | 2026-11-09 |
@@ -11,7 +15,7 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0003](0003-documentation-layout.md) | Keep all project documentation under `docs/` | superseded by [0011](0011-two-level-documentation-and-architecture.md) | 2026-11-09 |
 | [0004](0004-diagrams-as-mermaid.md) | Write diagrams as Mermaid in Markdown | accepted | 2026-11-09 |
 | [0005](0005-modularity-metrics.md) | Measure modularity with complexity and coupling metrics and store snapshots | accepted | 2026-11-09 |
-| [0006](0006-enforce-modularity-per-language.md) | Enforce modularity rules per language, gated at the language's introduction | accepted | 2026-11-09 |
+| [0006](0006-enforce-modularity-per-language.md) | Enforce modularity rules per language, gated at the language's introduction | accepted; CI step superseded by [0019](0019-one-ci-gate-for-every-language.md) | 2026-11-09 |
 | [0007](0007-session-history-as-curated-transcripts.md) | Save session history as curated transcripts in `docs/sessions/` | superseded by [0014](0014-save-each-session-once-with-subagent-output.md) | 2026-11-09 |
 | [0008](0008-security-checks-for-a-public-repository.md) | Layered security checks for a public repository | accepted | 2026-11-09 |
 | [0009](0009-github-repository-protection.md) | Protect `main` and enable GitHub's security features | accepted | 2026-11-09 |
@@ -24,3 +28,11 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0016](0016-commit-or-ignore-each-data-folder.md) | Decide per dataset whether `data/<dataset>/` is committed or git-ignored | accepted | 2026-11-20 |
 | [0017](0017-finish-feature-branches-with-one-command.md) | Finish a feature branch with one command, and never delete `main` | accepted | 2026-11-20 |
 | [0018](0018-ask-before-saving-a-session.md) | Ask before saving a session at its end; save on demand with the bb-session-tools plugin | accepted | 2026-11-29 |
+| [0019](0019-one-ci-gate-for-every-language.md) | One CI gate for every language: the pre-commit job, with each language's toolchain set up | accepted | 2026-12-04 |
+| [0020](0020-number-adrs-by-owner.md) | Number ADRs by owner: the template uses 0001–0999, the project 1000 and up | accepted | 2026-12-04 |
+
+## Project ADRs (1000 and up)
+
+| ADR | Decision | Status | Date |
+|-----|----------|--------|------|
+| _none yet_ | | | |
