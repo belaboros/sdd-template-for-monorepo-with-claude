@@ -1,0 +1,13 @@
+# apps/<name>/pyproject.toml or libs/<name>/pyproject.toml: one uv workspace member per Python
+# app or library. Code in src/<name_with_underscores>/, tests next to it as test_*.py, and an
+# empty py.typed file in the package so mypy checks imports between members. The python-workspace
+# hook adds the folder to the root members list; then run `uv lock`.
+[project]
+name = "<name>"
+version = "0.0.0"
+requires-python = ">=3.14"
+dependencies = []   # a library this member may use (mayDependOn): "<lib>", plus [tool.uv.sources] <lib> = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

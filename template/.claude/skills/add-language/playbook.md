@@ -2,6 +2,8 @@
 
 How to set up each check. **Which** checks a language gets, and in which layer, is in [DeterministicGuardrails.md](DeterministicGuardrails.md) (*Current layers*); `/add-language` validates against it. The tools here are starting points: the final choice for each language is recorded in its ADR. Pin versions when you set them up.
 
+Where a language has a folder under [`reference/`](reference/), start from its files: they were tried in a generated project, where every check passed with only the sample and caught a deliberate violation. Its README says where each file goes. Tool names alone are not enough: several tools fail, or silently check nothing, when a folder is empty or not laid out the way they expect.
+
 The same structure applies to every language: a **formatter**, a **complexity linter**, a **type check**, a **boundary checker** generated from `components.json`, **dead-code, duplication and coverage checks**, a **dependency audit**, a **hello-world sample** so that every check has code to run on, a **metrics collector** that emits the snapshot schema, and **hooks** (Claude PostToolUse → pre-commit → CI).
 
 ## Hooks in CI, for every language (ADR-0019)
@@ -12,7 +14,7 @@ CI runs `.pre-commit-config.yaml` in the `Pre-commit hooks (all files)` job of `
 | Language | CI setup in the pre-commit job | Guard hook arguments |
 |----------|--------------------------------|----------------------|
 | js-ts (npm) | `actions/setup-node` (`cache: npm`), then `npm ci --ignore-scripts` | `--install "npm ci" --lock package-lock.json --stamp node_modules/.package-lock.json node_modules/.bin/prettier node_modules/.bin/eslint node_modules/.bin/tsc node_modules/.bin/vitest node_modules/.bin/depcruise node_modules/.bin/knip node_modules/.bin/jscpd` |
-| Python (uv) | `astral-sh/setup-uv`, then `uv sync --frozen --no-install-project` | `--install "uv sync --frozen" .venv/bin/ruff .venv/bin/radon .venv/bin/mypy .venv/bin/pytest .venv/bin/lint-imports .venv/bin/deptry .venv/bin/vulture .venv/bin/pip-audit` (jscpd runs as a `language: node` hook, which pre-commit installs itself) |
+| Python (uv) | `astral-sh/setup-uv`, then `uv sync --frozen --all-packages` (`--no-install-project` would leave the apps and libraries out, so their tests fail with `No module named …`) | `--install "uv sync --frozen --all-packages" .venv/bin/ruff .venv/bin/radon .venv/bin/mypy .venv/bin/pytest .venv/bin/lint-imports .venv/bin/deptry .venv/bin/vulture .venv/bin/pip-audit` (jscpd runs as a `language: node` hook, which pre-commit installs itself) |
 | Go | `actions/setup-go` (`cache: true`), then `go mod download` | `--install "go install <tools>" golangci-lint deadcode go-test-coverage govulncheck` (Go's module cache needs no lockfile check) |
 | Rust | toolchain from `rust-toolchain.toml`, `cargo fetch --locked` | `--install "cargo install --locked cargo-nextest cargo-llvm-cov cargo-deny cargo-audit cargo-machete" cargo cargo-nextest cargo-llvm-cov cargo-deny cargo-audit cargo-machete` (jscpd runs as a `language: node` hook) |
 
@@ -22,7 +24,7 @@ CI runs `.pre-commit-config.yaml` in the `Pre-commit hooks (all files)` job of `
 | Language | Sample | Test that checks standard output |
 |----------|--------|----------------------------------|
 | js-ts | `hello.ts`: `export function main(): void` that calls `console.log("Hello world!")`; list it as a knip entry | `hello.test.ts`: `vi.spyOn(console, "log")`, call `main()`, expect the spy to have been called with `"Hello world!"` |
-| Python | `hello.py`: `def main() -> None` that calls `print("Hello world!")`, plus `if __name__ == "__main__": main()` | `test_hello.py`: call `main()` with pytest's `capsys` fixture and check `capsys.readouterr().out == "Hello world!\n"` |
+| Python | `hello.py`: `def main() -> None` that calls `print("Hello world!")`, plus `if __name__ == "__main__": main()`, which coverage's `exclude_also` skips. The sample is a module, not a package: pytest `pythonpath`, mypy `mypy_path` and deptry `known_first_party` name its folder ([`reference/python/`](reference/python/)) | `test_hello.py`: call `main()` with pytest's `capsys` fixture and check `capsys.readouterr().out == "Hello world!\n"` |
 | Go | `hello.go` in its own `package main`: `func Hello()` that calls `fmt.Println("Hello world!")`, called from `main()` | `hello_test.go`: `func ExampleHello()` that calls `Hello()` and ends with the comment `// Output: Hello world!` |
 | Rust | a workspace member crate `hello-sample` whose `src/main.rs` prints `Hello world!` with `println!` | `tests/stdout.rs`: run `env!("CARGO_BIN_EXE_hello-sample")` with `std::process::Command` and check its stdout |
 
@@ -44,17 +46,20 @@ Each language adds its install folders and tool output to `.gitignore`, in the *
 | Rust | `target/` |
 
 ## Python (`python`)
+Start from [`reference/python/`](reference/python/). One uv workspace holds every Python app and library: one `pyproject.toml` per member, one lockfile, one `.venv`.
+
 | Need | Tool |
 |------|------|
 | Lint + CC | `ruff`: rule `C901` with `max-complexity = 15` fails above 15; also `PLR0912` (branches), `PLR0913` (arguments), `PLR0915` (statements) |
 | CC warning | ruff has one level per rule, so the warning above 10 is a second tool: a pre-commit hook `radon cc --min C --show-complexity` with `verbose: true`, which lists every function with CC 11 or more and always exits 0 (radon's rank C starts at 11). `radon cc -j` or `lizard` also feed the metrics report |
-| Boundaries / cycles | `import-linter`: `layers`, `independence` and `forbidden` contracts generated from `components.json`; runs as `lint-imports` |
+| Workspace | uv workspace whose `members` list is written by `sync_workspace.py` (hook `python-workspace`) from the `apps/*/` and `libs/*/` folders that have a `pyproject.toml`; it also runs `uv lock --check`. Not globs: uv stops on every folder a glob matches that has no `pyproject.toml` (`libs/contracts/`, a freshly scaffolded app, an app in another language). Each member's package has an empty `py.typed`, or mypy skips imports between members |
+| Boundaries / cycles | `import-linter`, with contracts generated from the `components.json` files at run time by `check_boundaries.py`: `forbidden` for every dependency not in `mayDependOn` and for a library's modules outside its `public` entry points (import-linter has no notion of public entry points), `independence` between apps, `acyclic_siblings` (import-linter 2.17 or later) for cycles. It reports that there is nothing to check until the first Python package exists |
 | Ca / Ce graph | `grimp` (the import-graph library behind import-linter): build the graph, then map modules to components |
-| Types | `mypy` or `pyright` (strict), which keeps interfaces honest |
+| Types | `mypy --strict` through `check-types.sh`, which passes only the `src/` folders that exist: mypy fails on an empty folder and on a glob that matches nothing, and pointing it at the whole repo makes it find each package twice |
 | Format | `ruff format` |
-| Dead code / unused deps | `vulture` (with a whitelist file for false positives), `deptry` |
+| Dead code / unused deps | `vulture` (with a whitelist file for false positives); `deptry` through `check-deps.sh`, once per workspace member, because one run at the root sees every import between members as undeclared |
 | Duplication | `jscpd` as a `language: node` pre-commit hook |
-| Coverage | `pytest-cov`: `--cov-fail-under` in `pyproject.toml` |
+| Tests + coverage | `pytest` + `pytest-cov` through `check-tests.sh`, with one `--cov` per existing `src/` folder and `fail_under = 80` in `pyproject.toml`. A `--cov` on a parent folder leaves out every file no test imports, because `src/` has no `__init__.py`, so an untested new file would pass unseen |
 | Security | ruff `S` rules, `pip-audit` |
 | Abstractness | count `abc.ABC` and `typing.Protocol` classes |
 

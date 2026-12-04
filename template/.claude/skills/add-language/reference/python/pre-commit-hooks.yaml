@@ -1,0 +1,81 @@
+# The Python hooks, in one `repo: local` block of .pre-commit-config.yaml (ADR-0019, ADR-0021).
+# python-workspace runs first: a stale member list or lockfile stops uv, and so every later hook.
+# Hooks that take file names exclude .claude/skills/, so the reference copies of these files,
+# which belong to the template, are never checked.
+  - repo: local
+    hooks:
+      - id: python-workspace
+        name: python uv workspace members and lockfile
+        entry: python tools/quality/python/sync_workspace.py
+        language: python   # pre-commit's own Python: works before .venv exists
+        pass_filenames: false
+        always_run: true
+      - id: python-tools
+        name: python tools present
+        entry: tools/quality/require-tools.sh --install "uv sync --frozen --all-packages" .venv/bin/ruff .venv/bin/radon .venv/bin/mypy .venv/bin/pytest .venv/bin/lint-imports .venv/bin/deptry .venv/bin/vulture .venv/bin/pip-audit
+        language: script
+        pass_filenames: false
+        files: '\.pyi?$|^pyproject\.toml$|^uv\.lock$|components\.json$'
+      - id: python-format
+        name: python format (ruff format)
+        entry: .venv/bin/ruff format --check
+        language: system
+        types_or: [python, pyi]
+        exclude: '^\.claude/skills/'
+      - id: python-lint
+        name: python lint (ruff — complexity, bugbear, security)
+        entry: .venv/bin/ruff check
+        language: system
+        types_or: [python, pyi]
+        exclude: '^\.claude/skills/'
+      - id: python-cc-warn
+        name: python CC above 10 (radon, warns only)
+        entry: .venv/bin/radon cc --min C --show-complexity
+        language: system
+        types: [python]
+        exclude: '^\.claude/skills/'
+        verbose: true   # radon always exits 0; verbose shows its list on every run
+      - id: python-types
+        name: python type check (mypy --strict, whole project)
+        entry: tools/quality/python/check-types.sh
+        language: script
+        pass_filenames: false
+        files: '\.pyi?$|^pyproject\.toml$'
+      - id: python-tests
+        name: python tests + coverage threshold (pytest)
+        entry: tools/quality/python/check-tests.sh
+        language: script
+        pass_filenames: false
+        files: '\.py$|^pyproject\.toml$'
+      - id: python-boundaries
+        name: python boundaries and cycles (import-linter, from components.json)
+        entry: .venv/bin/python tools/quality/python/check_boundaries.py
+        language: system
+        pass_filenames: false
+        files: '\.py$|components\.json$'
+      - id: python-deps
+        name: python unused and missing dependencies (deptry)
+        entry: tools/quality/python/check-deps.sh
+        language: script
+        pass_filenames: false
+        files: '\.py$|^pyproject\.toml$|^uv\.lock$'
+      - id: python-deadcode
+        name: python dead code (vulture)
+        entry: .venv/bin/vulture apps libs tools/quality/python
+        language: system
+        pass_filenames: false
+        files: '\.py$'
+      - id: jscpd   # one per project: if it exists already, add '\.py$' to its files: instead
+        name: duplication (jscpd)
+        entry: jscpd
+        language: node
+        language_version: "26.14.0"   # pre-commit downloads this Node.js; nobody installs Node
+        additional_dependencies: ["jscpd@5.4.3"]
+        pass_filenames: false
+        files: '\.py$'
+      - id: python-audit
+        name: python dependency audit (pip-audit, needs network)
+        entry: .venv/bin/pip-audit
+        language: system
+        pass_filenames: false
+        files: '^pyproject\.toml$|^uv\.lock$'

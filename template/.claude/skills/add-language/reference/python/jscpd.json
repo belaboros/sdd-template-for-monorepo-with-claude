@@ -1,0 +1,10 @@
+{
+  "threshold": 0,
+  "minTokens": 50,
+  "minLines": 5,
+  "format": ["python"],
+  "pattern": "{apps,libs,tools/quality/python/sample}/**/*.py",
+  "ignore": ["**/test_*.py", "**/.venv/**"],
+  "reporters": ["console"],
+  "exitCode": 1
+}
