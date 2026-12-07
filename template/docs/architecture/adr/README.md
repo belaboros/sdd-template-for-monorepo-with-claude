@@ -27,7 +27,7 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0015](0015-libraries-in-libs-folder.md) | Keep libraries and dataset contracts in `libs/` | accepted | 2026-11-20 |
 | [0016](0016-commit-or-ignore-each-data-folder.md) | Decide per dataset whether `data/<dataset>/` is committed or git-ignored | accepted | 2026-11-20 |
 | [0017](0017-finish-feature-branches-with-one-command.md) | Finish a feature branch with one command, and never delete `main` | accepted; the command superseded by [0025](0025-choose-a-branching-strategy-per-project.md) | 2026-11-20 |
-| [0018](0018-ask-before-saving-a-session.md) | Ask before saving a session at its end; save on demand with the bb-session-tools plugin | accepted | 2026-11-29 |
+| [0018](0018-ask-before-saving-a-session.md) | Ask before saving a session at its end; save on demand with the bb-session-tools plugin | accepted; always asking superseded by [0026](0026-choose-per-project-whether-sessions-are-saved.md) | 2026-11-29 |
 | [0019](0019-one-ci-gate-for-every-language.md) | One CI gate for every language: the pre-commit job, with each language's toolchain set up | accepted | 2026-12-04 |
 | [0020](0020-number-adrs-by-owner.md) | Number ADRs by owner: the template uses 0001–0999, the project 1000 and up | accepted | 2026-12-04 |
 | [0021](0021-default-guardrails-per-language.md) | Set up a fixed list of deterministic guardrails per language, and validate against it | accepted | 2026-12-04 |
@@ -35,6 +35,7 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0023](0023-enforce-complexity-and-coupling-metrics.md) | Enforce complexity and coupling metrics with deterministic gates, and never let them get worse | proposed | 2026-12-04 |
 | [0024](0024-split-checks-into-pre-commit-pre-push-and-ci.md) | Split the language checks into pre-commit, pre-push and CI layers, when commits get slow | proposed (deferred) | 2026-12-04 |
 | [0025](0025-choose-a-branching-strategy-per-project.md) | Choose a branching strategy per project, and let one file decide it | accepted | 2026-12-07 |
+| [0026](0026-choose-per-project-whether-sessions-are-saved.md) | Choose per project whether sessions are saved at their end, and start with "don't save" | accepted | 2026-12-07 |
 
 ## Project ADRs (1000 and up)
 

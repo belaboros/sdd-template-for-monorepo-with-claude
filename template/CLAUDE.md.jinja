@@ -28,9 +28,10 @@ Two levels (ADR-0011): the root describes the **system**, `apps/<app>/` describe
 | [tools/quality/](tools/quality/) | Language registry, quality-gate hooks and the tools guard (`require-tools.sh`, ADR-0019) |
 | [.pre-commit-config.yaml](.pre-commit-config.yaml), [.github/workflows/security.yml](.github/workflows/security.yml) | Security and quality checks, run locally and in CI (ADR-0008). The pre-commit config is the one gate for every language; CI runs it in the `Pre-commit hooks (all files)` job (ADR-0019) |
 | [.bb-git-workflow.json](.bb-git-workflow.json) | The branching strategy: how finished work reaches `main` (ADR-0025) |
+| `.bb-session-tools.json` | Whether a session is saved when it ends: `true`, `false` or `ask` (no file means `ask`). Only the user changes it, with `/bb-session-tools:set-default-for-saving-chat-history` (ADR-0026) |
 | [tools/bootstrap-github.sh](tools/bootstrap-github.sh) | Applies the GitHub security settings (ADR-0009) and the protection of `main` that fits the branching strategy (ADR-0025) |
 | [tools/git/protect-main-branch.sh](tools/git/protect-main-branch.sh) | Hook that blocks deleting the `main` branch (ADR-0017) |
-| [tools/sessions/](tools/sessions/) | `save-session.sh`, run by the `SessionEnd` hook, which asks whether to save; save on demand with `/bb-session-tools:save-chat-history [name]` (ADR-0014, ADR-0018) |
+| [tools/sessions/](tools/sessions/) | `save-session.sh`, run by the `SessionEnd` hook, which follows `.bb-session-tools.json`; save on demand with `/bb-session-tools:save-chat-history [name]` (ADR-0014, ADR-0018) |
 
 ## How we work: specification-driven development
 
