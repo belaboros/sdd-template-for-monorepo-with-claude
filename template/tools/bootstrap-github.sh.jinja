@@ -1,7 +1,43 @@
 #!/usr/bin/env bash
-# Applies the GitHub repository settings from ADR-0009. Idempotent; run after the first push.
-# Requires: gh (authenticated with admin rights on the repo).
+# Applies the GitHub repository settings from ADR-0009, with the protection of main that fits the branching
+# strategy in .bb-git-workflow.json (ADR-0025). Idempotent; run after the first push and after changing the strategy.
+# Usage: tools/bootstrap-github.sh [owner/repo]
+#        tools/bootstrap-github.sh --print-protection    # show the protection of main, change nothing
+# Requires: jq, gh (authenticated with admin rights on the repo).
 set -euo pipefail
+
+config="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.bb-git-workflow.json"
+die() { echo "$*" >&2; exit 1; }
+
+[ -f "$config" ] || die "Missing .bb-git-workflow.json. Run /bb-git-workflow:select-branching-strategy in Claude Code first."
+strategy="$(jq -r '.strategy // empty' "$config")"
+main="$(jq -r '.mainBranch // "main"' "$config")"
+approvals=0
+case "$strategy" in
+  direct | local-merge) via_pr=false ;;
+  pr-auto-merge) via_pr=true ;;
+  pr-human-merge)
+    via_pr=true
+    approvals="$(jq -r '.requiredApprovals // 0' "$config")"
+    [[ "$approvals" =~ ^[0-6]$ ]] || die "requiredApprovals in .bb-git-workflow.json must be 0 to 6, not '$approvals'." ;;
+  *) die "Unknown strategy '$strategy' in .bb-git-workflow.json. Run /bb-git-workflow:select-branching-strategy in Claude Code." ;;
+esac
+
+# Without pull requests nothing may be required: a new commit has no check results yet, so GitHub would reject the push.
+# "Pre-commit hooks (all files)" runs every language's gate too (ADR-0019), so no language adds a context here.
+protection="$(jq -n --argjson via_pr "$via_pr" --argjson approvals "$approvals" '
+  {
+    required_status_checks: (if $via_pr then
+      {strict: true, contexts: ["Secret scan (full history)", "Pre-commit hooks (all files)"]} else null end),
+    enforce_admins: true,
+    required_pull_request_reviews: (if $via_pr then
+      {required_approving_review_count: $approvals, dismiss_stale_reviews: true} else null end),
+    restrictions: null,
+    allow_force_pushes: false,
+    allow_deletions: false,
+    required_conversation_resolution: $via_pr
+  }')"
+if [ "${1:-}" = "--print-protection" ]; then echo "$protection"; exit 0; fi
 
 repo="${1:-{{ github_owner }}/{{ project_slug }}}"
 api="repos/$repo"
@@ -23,19 +59,8 @@ gh api -X PATCH "$api" --silent --input - <<'JSON' && echo "requested"
   "secret_scanning_validity_checks":{"status":"enabled"}}}
 JSON
 
-step "Branch protection on main"
-# "Pre-commit hooks (all files)" runs every language's gate too (ADR-0019), so no language adds a context here.
-gh api -X PUT "$api/branches/main/protection" --silent --input - <<'JSON' && echo ok
-{
-  "required_status_checks": {"strict": true, "contexts": ["Secret scan (full history)", "Pre-commit hooks (all files)"]},
-  "enforce_admins": true,
-  "required_pull_request_reviews": {"required_approving_review_count": 0, "dismiss_stale_reviews": true},
-  "restrictions": null,
-  "allow_force_pushes": false,
-  "allow_deletions": false,
-  "required_conversation_resolution": true
-}
-JSON
+step "Protection of $main ($strategy)"
+gh api -X PUT "$api/branches/$main/protection" --silent --input - <<<"$protection" && echo ok
 
 echo
 echo "Resulting security settings (features shown as disabled need a paid GitHub plan):"

@@ -1,0 +1,9 @@
+{
+  "strategy": "{{ branching_strategy }}",
+  "mainBranch": "main"
+{%- if branching_strategy == 'local-merge' and work_branch %},
+  "workBranch": "{{ work_branch }}"
+{%- elif branching_strategy == 'pr-human-merge' %},
+  "requiredApprovals": {{ required_approvals }}
+{%- endif %}
+}

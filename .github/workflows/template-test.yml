@@ -25,6 +25,10 @@ jobs:
           - "-d license=MIT -d visibility=private"
           - "-d license=none"
           - "-d initial_apps=downloader,assistant,reviewer"
+          - "-d branching_strategy=direct"
+          - "-d branching_strategy=local-merge"
+          - "-d branching_strategy=local-merge -d work_branch=dev"
+          - "-d branching_strategy=pr-human-merge -d required_approvals=1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,6 +61,12 @@ jobs:
           echo '{"tool_input":{"file_path":"README.md"}}' | tools/quality/check-language-registered.sh
       - name: Monorepo tooling (scaffold, system map, layered env)
         run: tests/monorepo-smoke.sh "$RUNNER_TEMP/demo"
+      - name: Copier keeps the project's own branching strategy
+        run: |
+          cp -R "$RUNNER_TEMP/demo" "$RUNNER_TEMP/kept"
+          echo '{"strategy": "direct", "mainBranch": "trunk"}' >"$RUNNER_TEMP/kept/.bb-git-workflow.json"
+          copier copy --trust --defaults --overwrite --skip-tasks --vcs-ref HEAD -d project_name="Smoke Test" . "$RUNNER_TEMP/kept"
+          test "$(jq -r .mainBranch "$RUNNER_TEMP/kept/.bb-git-workflow.json")" = trunk
       - name: No template leftovers
         working-directory: ${{ runner.temp }}/demo
         run: |

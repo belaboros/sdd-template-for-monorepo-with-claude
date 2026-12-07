@@ -1,6 +1,6 @@
 # ADR-0017: Finish a feature branch with one command, and never delete `main`
 
-- **Status:** accepted
+- **Status:** accepted; point 1 (the command) superseded by [ADR-0025](0025-choose-a-branching-strategy-per-project.md)
 - **Scope:** system
 - **Date:** 2026-11-20
 - **Related:** [ADR-0008](0008-security-checks-for-a-public-repository.md), [ADR-0009](0009-github-repository-protection.md)

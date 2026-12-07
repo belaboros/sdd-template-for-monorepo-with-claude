@@ -124,4 +124,33 @@ rm "$hooks_dir/pre-commit"
 out="$(CLAUDE_PROJECT_DIR="$PWD" tools/quality/check-git-hooks.sh)"   # captured: grep -q in a pipe would SIGPIPE it
 grep -q 'pre-commit install' <<<"$out" || fail "hook check: no warning without the hook"
 ok "check-git-hooks.sh warns only when the git pre-commit hook is missing"
+
+# --- branching strategy (ADR-0025) ---
+cfg=.bb-git-workflow.json
+answer() { sed -n "s/^$1: *//p" .copier-answers.yml | tr -d "'\""; }
+[ "$(jq -r .strategy $cfg)" = "$(answer branching_strategy)" ] || fail "strategy differs from the copier answer"
+[ "$(jq -r '.workBranch // ""' $cfg)" = "$(answer work_branch)" ] || fail "workBranch differs from the copier answer"
+[ "$(jq -r '.requiredApprovals // ""' $cfg)" = "$(answer required_approvals)" ] || fail "requiredApprovals differs from the copier answer"
+tools/bootstrap-github.sh --print-protection >/dev/null || fail "bootstrap rejects the generated $cfg"
+
+# protection <config json>: "<pull request required> <approvals> <number of required checks> <force push> <deletion> <admins>"
+protection() {
+  echo "$1" >$cfg
+  tools/bootstrap-github.sh --print-protection | jq -r '[.required_pull_request_reviews != null,
+    (.required_pull_request_reviews.required_approving_review_count // "-"), (.required_status_checks.contexts // [] | length),
+    .allow_force_pushes, .allow_deletions, .enforce_admins] | map(tostring) | join(" ")'
+}
+expect_protection() { local got; got="$(protection "$1")"; [ "$got" = "$2" ] || fail "protection for $1: got '$got'"; }
+expect_protection '{"strategy":"direct"}' "false - 0 false false true"
+expect_protection '{"strategy":"local-merge","workBranch":"dev"}' "false - 0 false false true"
+expect_protection '{"strategy":"pr-auto-merge","requiredApprovals":3}' "true 0 2 false false true"
+expect_protection '{"strategy":"pr-human-merge"}' "true 0 2 false false true"
+expect_protection '{"strategy":"pr-human-merge","requiredApprovals":2}' "true 2 2 false false true"
+for bad in '{}' '{"strategy":"gitflow"}' '{"strategy":"pr-human-merge","requiredApprovals":"many"}' 'not json'; do
+  echo "$bad" >$cfg
+  expect_fail tools/bootstrap-github.sh --print-protection
+done
+rm $cfg
+expect_fail tools/bootstrap-github.sh --print-protection
+ok "protection of main fits the branching strategy; a missing or invalid strategy stops the bootstrap"
 echo "monorepo smoke test passed"

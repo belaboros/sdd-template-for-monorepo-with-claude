@@ -18,7 +18,7 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0006](0006-enforce-modularity-per-language.md) | Enforce modularity rules per language, gated at the language's introduction | accepted; CI step superseded by [0019](0019-one-ci-gate-for-every-language.md) | 2026-11-09 |
 | [0007](0007-session-history-as-curated-transcripts.md) | Save session history as curated transcripts in `docs/sessions/` | superseded by [0014](0014-save-each-session-once-with-subagent-output.md) | 2026-11-09 |
 | [0008](0008-security-checks-for-a-public-repository.md) | Layered security checks for a public repository | accepted | 2026-11-09 |
-| [0009](0009-github-repository-protection.md) | Protect `main` and enable GitHub's security features | accepted | 2026-11-09 |
+| [0009](0009-github-repository-protection.md) | Protect `main` and enable GitHub's security features | accepted; branch protection and approvals superseded by [0025](0025-choose-a-branching-strategy-per-project.md) | 2026-11-09 |
 | [0010](0010-monorepo-of-loosely-coupled-applications.md) | Develop loosely related applications together in one monorepo | accepted; layout superseded by [0015](0015-libraries-in-libs-folder.md) | 2026-11-13 |
 | [0011](0011-two-level-documentation-and-architecture.md) | Document the system at the root and each app in its own folder | accepted | 2026-11-13 |
 | [0012](0012-layered-environment-configuration.md) | Layer environment configuration: a base `.env` plus one per app | accepted | 2026-11-13 |
@@ -26,7 +26,7 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0014](0014-save-each-session-once-with-subagent-output.md) | Save each session once, on demand or at its end, including subagent output | accepted; on-demand command and hook superseded by [0018](0018-ask-before-saving-a-session.md) | 2026-11-20 |
 | [0015](0015-libraries-in-libs-folder.md) | Keep libraries and dataset contracts in `libs/` | accepted | 2026-11-20 |
 | [0016](0016-commit-or-ignore-each-data-folder.md) | Decide per dataset whether `data/<dataset>/` is committed or git-ignored | accepted | 2026-11-20 |
-| [0017](0017-finish-feature-branches-with-one-command.md) | Finish a feature branch with one command, and never delete `main` | accepted | 2026-11-20 |
+| [0017](0017-finish-feature-branches-with-one-command.md) | Finish a feature branch with one command, and never delete `main` | accepted; the command superseded by [0025](0025-choose-a-branching-strategy-per-project.md) | 2026-11-20 |
 | [0018](0018-ask-before-saving-a-session.md) | Ask before saving a session at its end; save on demand with the bb-session-tools plugin | accepted | 2026-11-29 |
 | [0019](0019-one-ci-gate-for-every-language.md) | One CI gate for every language: the pre-commit job, with each language's toolchain set up | accepted | 2026-12-04 |
 | [0020](0020-number-adrs-by-owner.md) | Number ADRs by owner: the template uses 0001–0999, the project 1000 and up | accepted | 2026-12-04 |
@@ -34,6 +34,7 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0022](0022-e2e-tests-in-their-own-ci-job.md) | Run e2e tests in their own CI job, per affected app, with one required check | proposed | 2026-12-04 |
 | [0023](0023-enforce-complexity-and-coupling-metrics.md) | Enforce complexity and coupling metrics with deterministic gates, and never let them get worse | proposed | 2026-12-04 |
 | [0024](0024-split-checks-into-pre-commit-pre-push-and-ci.md) | Split the language checks into pre-commit, pre-push and CI layers, when commits get slow | proposed (deferred) | 2026-12-04 |
+| [0025](0025-choose-a-branching-strategy-per-project.md) | Choose a branching strategy per project, and let one file decide it | accepted | 2026-12-07 |
 
 ## Project ADRs (1000 and up)
 

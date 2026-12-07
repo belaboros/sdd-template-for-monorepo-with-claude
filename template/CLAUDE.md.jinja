@@ -27,7 +27,8 @@ Two levels (ADR-0011): the root describes the **system**, `apps/<app>/` describe
 | [tools/monorepo/](tools/monorepo/) | `new.sh` (scaffold apps, libraries, datasets) and `system-map.sh` (check rules, render the system map) |
 | [tools/quality/](tools/quality/) | Language registry, quality-gate hooks and the tools guard (`require-tools.sh`, ADR-0019) |
 | [.pre-commit-config.yaml](.pre-commit-config.yaml), [.github/workflows/security.yml](.github/workflows/security.yml) | Security and quality checks, run locally and in CI (ADR-0008). The pre-commit config is the one gate for every language; CI runs it in the `Pre-commit hooks (all files)` job (ADR-0019) |
-| [tools/bootstrap-github.sh](tools/bootstrap-github.sh) | Applies branch protection and GitHub security settings (ADR-0009) |
+| [.bb-git-workflow.json](.bb-git-workflow.json) | The branching strategy: how finished work reaches `main` (ADR-0025) |
+| [tools/bootstrap-github.sh](tools/bootstrap-github.sh) | Applies the GitHub security settings (ADR-0009) and the protection of `main` that fits the branching strategy (ADR-0025) |
 | [tools/git/protect-main-branch.sh](tools/git/protect-main-branch.sh) | Hook that blocks deleting the `main` branch (ADR-0017) |
 | [tools/sessions/](tools/sessions/) | `save-session.sh`, run by the `SessionEnd` hook, which asks whether to save; save on demand with `/bb-session-tools:save-chat-history [name]` (ADR-0014, ADR-0018) |
 
@@ -46,7 +47,7 @@ idea  ──/idea──▶ docs/ideas/NNNN-slug.md                 (original wor
 - `NNNN` is shared: idea `0003` becomes spec `0003-*`, wherever it lives. ADRs `0001`–`0999` come from the template (only `copier update` changes them); the project's own ADRs, root and each app, are numbered separately from `1000` up (ADR-0020).
 - **Scope** of an idea is `system` (several apps, libraries, shared data, repo tooling) or one app. `/spec` decides it with the user and records it in the idea and the spec.
 - Run each stage in a **fresh session** (`/clear`), so the files carry the context instead of the chat history.
-- Other skills: `/scaffold` creates an app, library or dataset; `/adr` records a decision; `/arch-metrics` computes and stores metrics; `/add-language` sets up the quality gate for a new programming language; `/bb-git-workflow:commit-push-pr-merge [message]` (from the bb-git-workflow plugin) commits everything, pushes, merges the feature branch into `main` through a PR once its checks pass, and deletes the branch (ADR-0017).
+- Other skills: `/scaffold` creates an app, library or dataset; `/adr` records a decision; `/arch-metrics` computes and stores metrics; `/add-language` sets up the quality gate for a new programming language; `/bb-git-workflow:finish [message]` (from the bb-git-workflow plugin) commits everything and brings it to `main` with the project's branching strategy (ADR-0025).
 
 ## Rules
 
@@ -65,7 +66,8 @@ idea  ──/idea──▶ docs/ideas/NNNN-slug.md                 (original wor
 ## Conventions
 
 - After cloning: `brew install gitleaks pre-commit jq && pre-commit install`, plus the install command of each registered language (below), then `cp .env.example .env` and fill it in. Check an app's environment: `tools/env/with-env.sh <app> --check`. Run every check: `pre-commit run --all-files`.
-- GitHub protection (once, after the first push): `tools/bootstrap-github.sh`.
+- Branching: follow the strategy in [.bb-git-workflow.json](.bb-git-workflow.json); don't assume another one. Only the user changes it, with `/bb-git-workflow:select-branching-strategy`; then run `tools/bootstrap-github.sh` again (ADR-0025).
+- GitHub protection (after the first push, and after changing the branching strategy): `tools/bootstrap-github.sh`.
 - This project was generated from [sdd-template-for-monorepo-with-claude](https://github.com/belaboros/sdd-template-for-monorepo-with-claude). Pull template improvements with `copier update --trust` on a clean branch, and review the diff. Never edit `.copier-answers.yml` by hand.
 - Names of apps, libraries and datasets are kebab-case. Dates are absolute (`YYYY-MM-DD`). Diagrams are Mermaid in Markdown (ADR-0004).
 - Tech stack, build, test, lint and metrics commands: _added here (repo-wide) or in `apps/<app>/CLAUDE.md` (per app) by `/add-language` and `/plan`._
