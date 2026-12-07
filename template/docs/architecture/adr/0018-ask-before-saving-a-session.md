@@ -1,6 +1,6 @@
 # ADR-0018: Ask before saving a session at its end; save on demand with the bb-session-tools plugin
 
-- **Status:** accepted
+- **Status:** accepted; point 1 superseded by [ADR-0026](0026-choose-per-project-whether-sessions-are-saved.md)
 - **Scope:** system
 - **Date:** 2026-11-29
 - **Related:** supersedes points 1 and 4 of [ADR-0014](0014-save-each-session-once-with-subagent-output.md)

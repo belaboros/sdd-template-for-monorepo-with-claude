@@ -13,6 +13,7 @@ A [Copier](https://copier.readthedocs.io/) template for a **monorepo of loosely 
 <project>/
 ├── CLAUDE.md                  # rules for the whole repo
 ├── .bb-git-workflow.json      # branching strategy: how finished work reaches main
+├── .bb-session-tools.json     # whether a session is saved when it ends
 ├── .env.example               # base env for every app: ANTHROPIC_API_KEY, CLAUDE_MODEL, SHARED_DATA_DIR, LOG_LEVEL
 ├── apps/
 │   └── <app>/
@@ -49,6 +50,7 @@ A [Copier](https://copier.readthedocs.io/) template for a **monorepo of loosely 
 | **Workflow** | `/idea` → `/spec` → `/plan` → `/implement` → `/review-spec`, plus `/adr`, `/scaffold`, `/arch-metrics`, `/add-language`, `/bb-git-workflow:finish` from the [bb-git-workflow plugin](https://github.com/belaboros/bb-claude-plugins) (commit and bring the work to `main` with the project's branching strategy; ADR-0025), and a `spec-reviewer` subagent. Original ideas are stored verbatim, with a Q&A log of every question. |
 | **Modularity** | Complexity and coupling metrics at system level (apps and libraries) and at app level. A hook blocks code in any language that has no quality gate yet; `/add-language` generates boundary rules from both levels and plugs the language into the one CI gate, the pre-commit job (ADR-0019). Missing tools fail the commit with the install command. Every language gets the same list of checks (formatter, complexity, types, boundaries, dead code, duplication, coverage, security), and `/add-language` validates against it ([DeterministicGuardrails.md](template/.claude/skills/add-language/DeterministicGuardrails.md), ADR-0021). |
 | **Branching strategy** (ADR-0025) | `direct`, `local-merge`, `pr-auto-merge` (default) or `pr-human-merge`, chosen when the project is created and stored in `.bb-git-workflow.json`. `/bb-git-workflow:finish` and `tools/bootstrap-github.sh` read it from there. Change it with `/bb-git-workflow:select-branching-strategy`, then run `tools/bootstrap-github.sh` again; `copier update` keeps the project's choice. |
+| **Saving sessions** (ADR-0026) | `.bb-session-tools.json` decides whether a Claude Code session is saved when it ends: `true`, `false` (new projects) or `ask`. Change it with `/bb-session-tools:set-default-for-saving-chat-history`; `/bb-session-tools:save-chat-history` always saves. `copier update` never adds or changes the file; without it, a dialog asks. |
 | **Session history and security** | Inherited from sdd-template-for-claude: curated session transcripts; gitleaks, shellcheck and zizmor in pre-commit and CI; Dependabot; protection of `main` via `tools/bootstrap-github.sh`, to fit the branching strategy, plus a hook that stops Claude deleting `main`. Claude is denied reading `.env` files at every level. |
 
 ## Start a new project

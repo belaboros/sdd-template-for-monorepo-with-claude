@@ -82,6 +82,11 @@ _skip_if_exists:
 _tasks:
   - command: "git init -q -b main"
     when: "{{ _copier_operation == 'copy' }}"
+  # Only for a new project, so an update doesn't turn off the dialog of an existing one (ADR-0026).
+  - command: >-
+      test -e .bb-session-tools.json ||
+      printf '{\n  "saveChatHistory": "false"\n}\n' >.bb-session-tools.json
+    when: "{{ _copier_operation == 'copy' }}"
   - command: "chmod +x tools/quality/check-language-registered.sh tools/quality/require-tools.sh tools/quality/check-git-hooks.sh tools/sessions/save-session.sh tools/bootstrap-github.sh tools/env/with-env.sh tools/monorepo/new.sh tools/monorepo/system-map.sh tools/git/protect-main-branch.sh"
   - command: "{% for app in initial_apps.replace(' ', '').split(',') if app %}tools/monorepo/new.sh app {{ app }} && {% endfor %}true"
     when: "{{ _copier_operation == 'copy' and initial_apps.strip() != '' }}"

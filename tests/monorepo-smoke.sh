@@ -153,4 +153,48 @@ done
 rm $cfg
 expect_fail tools/bootstrap-github.sh --print-protection
 ok "protection of main fits the branching strategy; a missing or invalid strategy stops the bootstrap"
+
+# --- default for saving sessions (ADR-0026) ---
+cfg=.bb-session-tools.json
+[ "$(jq -r .saveChatHistory $cfg)" = false ] || fail "a new project must not save sessions by default"
+grep -q 'save-session.sh --session-end' .claude/settings.json || fail "the SessionEnd hook ignores the default"
+
+# Fake dialog and fake summariser, so no desktop and no model call is needed. The dialog records that it was shown.
+mkdir -p fake/bin
+printf '#!/bin/sh\necho Darwin\n' >fake/bin/uname
+# shellcheck disable=SC2016  # $ANSWER is expanded by the fake dialog, not here
+printf '#!/bin/sh\ntouch "%s/fake/asked"\necho "button returned:$ANSWER, gave up:false"\n' "$PWD" >fake/bin/osascript
+printf '#!/bin/sh\necho summary\n' >fake/bin/claude
+chmod +x fake/bin/*
+transcript="$PWD/fake/12345678-smoke.jsonl"
+echo '{"type":"user","timestamp":"2026-01-02T03:04:05.000Z","message":{"role":"user","content":"hello"}}' >"$transcript"
+# session_end <answer> [script args]: "<asked|silent> <saved|unsaved>"
+session_end() {
+  local answer="$1" asked=silent saved=unsaved f; shift
+  rm -f fake/asked docs/sessions/*-12345678.md
+  jq -nc --arg t "$transcript" '{transcript_path: $t}' \
+    | ANSWER="$answer" PATH="$PWD/fake/bin:$PATH" CLAUDE_PROJECT_DIR="$PWD" tools/sessions/save-session.sh "$@" >/dev/null 2>&1
+  if [ -e fake/asked ]; then asked=asked; fi
+  for f in docs/sessions/*-12345678.md; do
+    [ -f "$f" ] || continue
+    saved=saved
+    # The summary is written in the background; wait for it, or it could write the file again after the next rm.
+    for _ in {1..100}; do grep -q -e '^summary$' -e 'could not be generated' "$f" && break; sleep 0.1; done
+  done
+  echo "$asked $saved"
+}
+expect_end() { local want="$1" got; shift; got="$(session_end "$@")"; [ "$got" = "$want" ] || fail "$(cat $cfg 2>/dev/null) $*: got '$got', want '$want'"; }
+expect_end "silent unsaved" Save --session-end                        # as generated
+expect_end "silent saved" Save                                        # an explicit run ignores the default
+for v in '"false"' 'false'; do echo "{\"saveChatHistory\": $v}" >$cfg; expect_end "silent unsaved" Save --session-end; done
+for v in '"true"' 'true'; do echo "{\"saveChatHistory\": $v}" >$cfg; expect_end "silent saved" Save --session-end; done
+for c in '{"saveChatHistory": "ask"}' '{"saveChatHistory": "maybe"}' '{}' 'not json'; do
+  echo "$c" >$cfg
+  expect_end "asked saved" Save --session-end
+  expect_end "asked unsaved" "Don't save" --session-end
+done
+rm $cfg
+expect_end "asked saved" Save --session-end
+expect_end "asked unsaved" "Don't save" --session-end
+ok "the session-end hook follows .bb-session-tools.json; missing or invalid means ask"
 echo "monorepo smoke test passed"

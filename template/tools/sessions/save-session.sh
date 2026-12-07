@@ -5,10 +5,12 @@
 # (/clear, /model, ...).
 # A session is saved at most once: if a file for its id already exists, nothing is written.
 # With --ask (ADR-0018), the user is asked in a dialog first; no answer or no way to ask means no save.
+# With --session-end (ADR-0026), the project's default in .bb-session-tools.json decides:
+# "true" saves, "false" doesn't, "ask" (also if the file is missing or invalid) works like --ask.
 #
 # Usage:
-#   as a SessionEnd hook: save-session.sh --ask   (reads {"transcript_path": ...} from stdin)
-#   manually:             save-session.sh [--ask] [--name NAME] [transcript.jsonl | session-id]
+#   as a SessionEnd hook: save-session.sh --session-end   (reads {"transcript_path": ...} from stdin)
+#   manually:             save-session.sh [--ask | --session-end] [--name NAME] [transcript.jsonl | session-id]
 #                         (default: newest session of this project)
 set -uo pipefail
 
@@ -142,6 +144,17 @@ summarise() {
       | RA_SESSION_SUMMARY_CHILD=1 CLAUDECODE='' timeout 120 claude -p --model haiku --no-session-persistence 2>/dev/null )
 }
 
+session_end_default() {   # prints true, false or ask
+  local config="$root/.bb-session-tools.json" value
+  [ -f "$config" ] || { echo ask; return; }
+  value=$(jq -r '.saveChatHistory | tostring' "$config" 2>/dev/null)   # accepts "false" and false
+  case "$value" in
+    true | false | ask) echo "$value" ;;
+    *) echo "save-session: saveChatHistory in .bb-session-tools.json must be true, false or ask; asking." >&2
+       echo ask ;;
+  esac
+}
+
 # Asks the user whether to save, in a desktop dialog (the hook has no terminal to ask in).
 # Succeeds only on an explicit "Save"; cancel, timeout or no dialog available all mean "don't save".
 ask_to_save() {   # $1 title, $2 date
@@ -183,6 +196,12 @@ main() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --ask) ask=1; shift ;;
+      --session-end)
+        case "$(session_end_default)" in
+          false) exit 0 ;;
+          ask) ask=1 ;;
+        esac
+        shift ;;
       --name) name="${2:-}"; shift 2 || shift ;;
       --name=*) name="${1#--name=}"; shift ;;
       *) src="$1"; shift ;;
