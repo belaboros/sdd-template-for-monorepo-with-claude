@@ -66,7 +66,7 @@ These are already in every new project before `/add-language` runs, and stay in 
 
 - **Agent-time:** Claude cannot write a source file in a language without a gate, or delete `main`.
 - **Pre-commit:** gitleaks, `detect-private-key`, large-file and merge-conflict checks, shellcheck, zizmor (GitHub Actions security) and the monorepo system-map check.
-- **CI:** a gitleaks scan of the full history, and every pre-commit hook over all files. Both are required checks on `main` once `tools/bootstrap-github.sh` has run.
+- **CI:** a gitleaks scan of the full history, and every pre-commit hook over all files. With a `pr-*` branching strategy, both are required checks on `main` once `tools/bootstrap-github.sh` has run; with `direct` or `local-merge` they report after the push (ADR-0025).
 
 ## Rules for every check
 

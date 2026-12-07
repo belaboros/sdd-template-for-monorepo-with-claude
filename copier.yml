@@ -39,6 +39,30 @@ license:
   choices: [Apache-2.0, MIT, none]
   default: Apache-2.0
 
+branching_strategy:
+  type: str
+  help: How does finished work reach main? (change it later with /bb-git-workflow:select-branching-strategy)
+  choices:
+    "Pull request, merged automatically once CI passes": pr-auto-merge
+    "Pull request, reviewed and merged by a person": pr-human-merge
+    "Merge a branch into main locally, then push": local-merge
+    "Commit directly to main": direct
+  default: pr-auto-merge
+
+work_branch:
+  type: str
+  help: Permanent work branch, e.g. dev (leave empty for short-lived branches)
+  default: ""
+  when: "{{ branching_strategy == 'local-merge' }}"
+  validator: "{% if work_branch and (work_branch == 'main' or not (work_branch | regex_search('^[A-Za-z0-9][A-Za-z0-9._/-]*$'))) %}A branch name other than main{% endif %}"
+
+required_approvals:
+  type: int
+  help: Approvals GitHub requires before a merge (0 for a single maintainer, who can't approve their own pull request)
+  default: 0
+  when: "{{ branching_strategy == 'pr-human-merge' }}"
+  validator: "{% if required_approvals < 0 or required_approvals > 6 %}0 to 6{% endif %}"
+
 initial_apps:
   type: str
   help: "Apps to scaffold now, comma-separated kebab-case names (e.g. downloader,assistant,reviewer); leave empty to add them later with /scaffold"
@@ -50,6 +74,10 @@ copyright_holder:
   help: Copyright holder for the license
   default: "{{ github_owner }}"
   when: "{{ license != 'none' }}"
+
+# The project owns its branching strategy after the first copy (ADR-0025).
+_skip_if_exists:
+  - .bb-git-workflow.json
 
 _tasks:
   - command: "git init -q -b main"
@@ -64,7 +92,7 @@ _message_after_copy: |
     cd {{ _copier_conf.dst_path }}
     git add -A && git commit -m "Initial project from sdd-template-for-monorepo-with-claude"
     gh repo create {{ github_owner }}/{{ project_slug }} --{{ visibility }} --source . --push
-    tools/bootstrap-github.sh        # branch protection + GitHub security settings
+    tools/bootstrap-github.sh        # GitHub security settings + protection of main for your branching strategy
     cp .env.example .env             # then set ANTHROPIC_API_KEY (never commit .env)
   Then open Claude Code and run: /scaffold app <name>   (if you have not listed apps yet)
                                  /idea <your first idea>

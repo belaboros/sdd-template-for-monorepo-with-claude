@@ -1,6 +1,6 @@
 # ADR-0009: Protect `main` and enable GitHub's security features
 
-- **Status:** accepted
+- **Status:** accepted; branch protection and required approvals superseded by [ADR-0025](0025-choose-a-branching-strategy-per-project.md)
 - **Date:** 2026-11-09
 - **Origin:** foundation decision inherited from [sdd-template-for-claude](https://github.com/belaboros/sdd-template-for-claude); carries out the branch-protection follow-up of ADR-0008
 
