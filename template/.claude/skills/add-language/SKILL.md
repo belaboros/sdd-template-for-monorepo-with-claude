@@ -36,4 +36,16 @@ Introduce the language `$ARGUMENTS` with its quality gate (ADR-0006, ADR-0021). 
       The dependency audit cannot be made to fail on demand: confirm it runs and passes.
    3. **Clean run.** Remove every temporary violation and throwaway app, so that the sample is the language's only code, then confirm that `pre-commit run --all-files` passes from a clean checkout with only the CI job's setup steps (or push the branch and check the `Pre-commit hooks (all files)` job).
    4. **Report** the checklist with, for each line, the command run and the result of steps 2 and 3.
-11. **Document.** Add the build, test, lint and metrics commands to the Conventions section of the root `CLAUDE.md`; per-app commands go in `apps/<app>/CLAUDE.md`. Code that loads `.env` files itself must follow the order in ADR-0012. Run `/arch-metrics` to store the baseline snapshot.
+11. **Document.** Write the build, test, lint and metrics commands and the language's coding conventions to `.claude/rules/<language>.md`, so they load only when Claude works on such files (ADR-0027). Start the file with `paths:` frontmatter that covers every extension registered in step 3 and the language's manifest, with each pattern quoted, for example:
+
+    ```
+    ---
+    paths:
+      - "**/*.py"
+      - "**/pyproject.toml"
+    ---
+    ```
+
+    In the Conventions section of the root `CLAUDE.md`, add one line only: the install, lint and test commands and the path of the rule file. Per-app commands go in `apps/<app>/CLAUDE.md`.
+
+    Code that loads `.env` files itself must follow the order in ADR-0012. Run `/arch-metrics` to store the baseline snapshot.

@@ -2,53 +2,31 @@
 
 > Purpose: {{ description }} _Refine this line once the first product spec is approved; see [docs/ideas/](docs/ideas/)._
 
-A **monorepo of loosely related applications** (ADR-0010) developed with specification-driven development. This file holds the rules for the whole repo. Each app adds its own rules in `apps/<app>/CLAUDE.md`, which Claude Code loads when it works in that folder.
+A **monorepo of loosely related applications** (ADR-0010) developed with specification-driven development. This file holds the rules for the whole repo. `apps/<app>/CLAUDE.md` and `.claude/rules/*.md` add rules that Claude Code loads when it works on matching files (ADR-0027).
 
 ## Where things live
 
-Two levels (ADR-0011): the root describes the **system**, `apps/<app>/` describes **one app**.
+Two levels (ADR-0011): the root describes the **system**, `apps/<app>/` describes **one app** (code, `CLAUDE.md`, `.env.example`, and `docs/` with its specs, architecture, ADRs and metrics).
 
 | Path | What it holds |
 |------|---------------|
-| [apps/](apps/README.md) | One folder per application: code, `CLAUDE.md`, `.env.example`, and `docs/` (the app's specs, architecture, ADRs, metrics) |
-| [libs/](libs/README.md) | Libraries (`libs/<lib>/`: source code apps and other libraries import or call) and dataset contracts ([libs/contracts/](libs/contracts/README.md)) |
-| [data/](data/README.md) | Default `SHARED_DATA_DIR`: shared datasets at runtime; each `data/<dataset>/` is committed or git-ignored by choice (ADR-0016) |
-| [.env.example](.env.example) | Base environment for every app (Claude API key, model, shared data dir); apps layer their own `.env` on top (ADR-0012) |
-| [docs/ideas/](docs/ideas/) | Every idea, verbatim, with a Q&A log; one number sequence for the whole repo |
-| [docs/specs/](docs/specs/) | Specs that span apps or touch libraries or data, and the index of **all** specs (single-app specs live in `apps/<app>/docs/specs/`) |
-| [docs/architecture/architecture.md](docs/architecture/architecture.md) | The **system** architecture: context, the generated system map of apps, datasets and libraries, cross-app flows |
-| [docs/architecture/components.json](docs/architecture/components.json) | Single source of truth for apps, libraries and datasets, with `mayDependOn`, `reads`, `writes` |
-| [docs/architecture/adr/](docs/architecture/adr/) | Root ADRs (system-wide decisions). App ADRs are in `apps/<app>/docs/architecture/adr/`, cited as `<app>/ADR-NNNN` |
-| [docs/architecture/metrics/](docs/architecture/metrics/) | Metric definitions and thresholds (for both levels), system-level snapshots |
-| [docs/research/](docs/research/README.md) | Research reports, notes and brainstorming transcripts that inform ideas and specs |
-| [docs/sessions/](docs/sessions/) | Saved sessions (history only, never the source of truth) |
-| [docs/templates/](docs/templates/) | Templates for ideas, specs, plans, tasks and ADRs (both levels) |
-| [tools/env/with-env.sh](tools/env/with-env.sh) | Runs a command with the layered environment of an app |
-| [tools/monorepo/](tools/monorepo/) | `new.sh` (scaffold apps, libraries, datasets) and `system-map.sh` (check rules, render the system map) |
-| [tools/quality/](tools/quality/) | Language registry, quality-gate hooks and the tools guard (`require-tools.sh`, ADR-0019) |
-| [.pre-commit-config.yaml](.pre-commit-config.yaml), [.github/workflows/security.yml](.github/workflows/security.yml) | Security and quality checks, run locally and in CI (ADR-0008). The pre-commit config is the one gate for every language; CI runs it in the `Pre-commit hooks (all files)` job (ADR-0019) |
-| [.bb-git-workflow.json](.bb-git-workflow.json) | The branching strategy: how finished work reaches `main` (ADR-0025) |
-| `.bb-session-tools.json` | Whether a session is saved when it ends: `true`, `false` or `ask` (no file means `ask`). Only the user changes it, with `/bb-session-tools:set-default-for-saving-chat-history` (ADR-0026) |
-| [tools/bootstrap-github.sh](tools/bootstrap-github.sh) | Applies the GitHub security settings (ADR-0009) and the protection of `main` that fits the branching strategy (ADR-0025) |
-| [tools/git/protect-main-branch.sh](tools/git/protect-main-branch.sh) | Hook that blocks deleting the `main` branch (ADR-0017) |
-| [tools/sessions/](tools/sessions/) | `save-session.sh`, run by the `SessionEnd` hook, which follows `.bb-session-tools.json`; save on demand with `/bb-session-tools:save-chat-history [name]` (ADR-0014, ADR-0018) |
+| `libs/` | Libraries (`libs/<lib>/`) and dataset contracts (`libs/contracts/`) |
+| `data/` | Shared datasets at runtime; read [data/README.md](data/README.md) before adding one |
+| `docs/ideas/` | Every idea, verbatim, with a Q&A log; one number sequence for the whole repo |
+| `docs/specs/` | Specs that span apps or touch libraries or data, and the index of **all** specs |
+| `docs/architecture/` | System `architecture.md`, root ADRs (`adr/`; app ADRs are cited as `<app>/ADR-NNNN`), metric definitions and thresholds for both levels (`metrics/`) |
+| `docs/architecture/components.json` | Single source of truth for apps, libraries and datasets, with `mayDependOn`, `reads`, `writes` |
+| `docs/research/`, `docs/templates/` | Research that informs ideas and specs; templates for ideas, specs, plans, tasks and ADRs |
+| `docs/sessions/` | Saved sessions (history only, never the source of truth) |
+| `tools/` | Repo tooling: environment, scaffolding and system map, quality gate, git, sessions |
 
 ## How we work: specification-driven development
 
-No code gets written until there is an approved spec for it.
+No code gets written until there is an approved spec for it: `/idea` → `/spec` (WHAT and WHY) → `/plan` (HOW: `plan.md`, `tasks.md`, ADRs) → `/implement` (test-first) → `/review-spec`.
 
-```
-idea  ──/idea──▶ docs/ideas/NNNN-slug.md                 (original wording + Q&A log; always at the root)
-      ──/spec──▶ <level>/docs/specs/NNNN-slug/spec.md    (WHAT and WHY; level = root or apps/<app>, by scope)
-      ──/plan──▶ plan.md + tasks.md                      (HOW: design; ADRs at the right level; architecture docs updated)
-      ──/implement──▶ code + tests                       (test-first; quality gate passes)
-      ──/review-spec──▶ independent check + metrics snapshot
-```
-
-- `NNNN` is shared: idea `0003` becomes spec `0003-*`, wherever it lives. ADRs `0001`–`0999` come from the template (only `copier update` changes them); the project's own ADRs, root and each app, are numbered separately from `1000` up (ADR-0020).
-- **Scope** of an idea is `system` (several apps, libraries, shared data, repo tooling) or one app. `/spec` decides it with the user and records it in the idea and the spec.
+- `NNNN` is shared: idea `0003` becomes spec `0003-*`, in `docs/specs/` or `apps/<app>/docs/specs/` by its scope: `system` (several apps, libraries, shared data, repo tooling) or one app. The project's own ADRs, root and each app, are numbered from `1000` up; `0001`–`0999` belong to the template (ADR-0020).
 - Run each stage in a **fresh session** (`/clear`), so the files carry the context instead of the chat history.
-- Other skills: `/scaffold` creates an app, library or dataset; `/adr` records a decision; `/arch-metrics` computes and stores metrics; `/add-language` sets up the quality gate for a new programming language; `/bb-git-workflow:finish [message]` (from the bb-git-workflow plugin) commits everything and brings it to `main` with the project's branching strategy (ADR-0025).
+- New apps, libraries and datasets are created with `/scaffold`. `/bb-git-workflow:finish [message]` commits everything and brings it to `main`.
 
 ## Rules
 
@@ -66,9 +44,10 @@ idea  ──/idea──▶ docs/ideas/NNNN-slug.md                 (original wor
 
 ## Conventions
 
-- After cloning: `brew install gitleaks pre-commit jq && pre-commit install`, plus the install command of each registered language (below), then `cp .env.example .env` and fill it in. Check an app's environment: `tools/env/with-env.sh <app> --check`. Run every check: `pre-commit run --all-files`.
+- Run every check: `pre-commit run --all-files`. It is the one gate for every language, and CI runs the same hooks (ADR-0019).
 - Branching: follow the strategy in [.bb-git-workflow.json](.bb-git-workflow.json); don't assume another one. Only the user changes it, with `/bb-git-workflow:select-branching-strategy`; then run `tools/bootstrap-github.sh` again (ADR-0025).
-- GitHub protection (after the first push, and after changing the branching strategy): `tools/bootstrap-github.sh`.
-- This project was generated from [sdd-template-for-monorepo-with-claude](https://github.com/belaboros/sdd-template-for-monorepo-with-claude). Pull template improvements with `copier update --trust` on a clean branch, and review the diff. Never edit `.copier-answers.yml` by hand.
+- Only the user changes `.bb-session-tools.json`, which decides whether sessions are saved (ADR-0026).
+- Never edit `.copier-answers.yml` by hand.
 - Names of apps, libraries and datasets are kebab-case. Dates are absolute (`YYYY-MM-DD`). Diagrams are Mermaid in Markdown (ADR-0004).
-- Tech stack, build, test, lint and metrics commands: _added here (repo-wide) or in `apps/<app>/CLAUDE.md` (per app) by `/add-language` and `/plan`._
+- Setup after cloning, GitHub protection, template updates: [docs/setup.md](docs/setup.md).
+- Commands: one line per language here (install, lint, test), added by `/add-language`; details in `.claude/rules/<language>.md`, per-app commands in `apps/<app>/CLAUDE.md`.

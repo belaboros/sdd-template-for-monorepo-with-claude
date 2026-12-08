@@ -36,6 +36,7 @@ New ADRs are created with `/adr` from [../../templates/adr.md](../../templates/a
 | [0024](0024-split-checks-into-pre-commit-pre-push-and-ci.md) | Split the language checks into pre-commit, pre-push and CI layers, when commits get slow | proposed (deferred) | 2026-12-04 |
 | [0025](0025-choose-a-branching-strategy-per-project.md) | Choose a branching strategy per project, and let one file decide it | accepted | 2026-12-07 |
 | [0026](0026-choose-per-project-whether-sessions-are-saved.md) | Choose per project whether sessions are saved at their end, and start with "don't save" | accepted | 2026-12-07 |
+| [0027](0027-keep-always-loaded-instructions-small.md) | Keep the always-loaded instructions small | accepted | 2026-12-08 |
 
 ## Project ADRs (1000 and up)
 

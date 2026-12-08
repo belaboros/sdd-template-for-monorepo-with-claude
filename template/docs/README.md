@@ -8,4 +8,4 @@ This is the **system level** of the documentation (ADR-0011). Each application d
 4. **[ideas/](ideas/README.md)** and **[specs/](specs/README.md)**: what we set out to build and how each piece was specified. The specs index covers both levels.
 5. **[research/](research/README.md)**: reports, notes and brainstorming that informed the ideas.
 
-[sessions/](sessions/README.md) holds the saved Claude Code sessions. [templates/](templates/) holds the templates the Claude Code skills use, for both levels.
+[setup.md](setup.md) covers the setup after cloning, GitHub protection and template updates. [sessions/](sessions/README.md) holds the saved Claude Code sessions. [templates/](templates/) holds the templates the Claude Code skills use, for both levels.
