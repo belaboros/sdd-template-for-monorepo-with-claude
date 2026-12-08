@@ -16,6 +16,11 @@ expect_fail() { if "$@" >/dev/null 2>&1; then fail "expected failure: $*"; fi; }
 tools/monorepo/system-map.sh --check >/dev/null || fail "fresh project: system map check"
 ok "fresh project passes the system map check"
 
+# --- always-loaded instructions stay small (ADR-0027) ---
+size="$(wc -c <CLAUDE.md)"
+[ "$size" -le 8192 ] || fail "CLAUDE.md has $size bytes (limit 8192): move details to .claude/rules/, apps/<app>/CLAUDE.md or docs/"
+ok "root CLAUDE.md is within its size limit"
+
 # --- scaffolding and the system map ---
 for app in smoke-writer smoke-reader; do
   [ -d "apps/$app" ] || tools/monorepo/new.sh app "$app" "Smoke-test app $app." >/dev/null
