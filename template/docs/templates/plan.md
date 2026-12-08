@@ -4,6 +4,8 @@
 - **Spec:** [spec.md](spec.md)
 - **Last updated:** YYYY-MM-DD
 
+<Aim for at most 12 KB in total: `/implement` loads this file again in every session. Link to the spec, ADRs and code instead of repeating them. Delete this line.>
+
 ## Approach
 <A short summary of the design and why this one was picked over the alternatives.>
 
